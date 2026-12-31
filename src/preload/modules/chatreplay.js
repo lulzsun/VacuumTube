@@ -12,6 +12,7 @@ const { ipcRenderer } = require('electron')
 const xhrModifiers = require('../util/xhrModifiers')
 const localeProvider = require('../util/localeProvider')
 const ui = require('../util/ui')
+const css = require('../util/css')
 const configManager = require('../config')
 const config = configManager.get()
 
@@ -22,11 +23,54 @@ const backlog = 12; //how many of the previous comments are shown after opening 
 const prefetchWindow = 20; //the next page of comments is fetched once the video is this close (seconds) to the end of the loaded ones
 const maxComments = 2000;
 
+//what twitch gives users who never picked a chat color
+const defaultNameColors = [ '#ff0000', '#0000ff', '#008000', '#b22222', '#ff7f50', '#9acd32', '#ff4500', '#2e8b57', '#daa520', '#d2691e', '#5f9ea0', '#1e90ff', '#ff69b4', '#8a2be2', '#00ff7f' ]
+const nameBackground = [ 24, 24, 27 ] //what name colors are made readable against, same as chatreplay.stream's own dark chat
+const nameContrast = 7;
+const nameSelector = 'ytlr-live-chat-text-message-renderer > div > div:first-child yt-formatted-string'
+
 const avatarColors = [ '#ff4a80', '#ff7070', '#fa8e4b', '#fee440', '#5fff77', '#00f5d4', '#00bbf9', '#4371fb', '#9b5de5', '#f670dd' ]
+
+//only while the chat is a chat replay (see setActive), youtube's own chats stay the way they are
+//leanback's class names are generated, so everything is selected by element name and structure instead
+const style = `
+/*emotes are twice the height of the text like in twitch chat, without pushing the lines apart*/
+html[vt-chatreplay] ytlr-live-chat-formatted-string ytlr-thumbnail-details {
+    width: 2rem !important;
+    height: 2rem !important;
+    margin: -0.375rem 0.15rem !important;
+    vertical-align: middle !important;
+    background-size: contain !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/*badges go before the name, like in twitch chat*/
+html[vt-chatreplay] ytlr-live-chat-text-message-renderer > div > div:first-child > div {
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+html[vt-chatreplay] ytlr-live-chat-text-message-renderer > div > div:first-child > div > span {
+    order: -1 !important;
+}
+
+html[vt-chatreplay] ytlr-live-chat-text-message-renderer > div > div:first-child > div > yt-formatted-string {
+    margin-right: 0 !important;
+}
+
+html[vt-chatreplay] ytlr-live-chat-author-badge-renderer {
+    margin: 0 0.3rem 0 0 !important;
+}
+`
 
 let locale;
 let session = null; //the video the chat is currently for
 let loginNoticeShown = false;
+
+function setActive(active) {
+    document.documentElement.toggleAttribute('vt-chatreplay', active)
+}
 
 function createSession(videoId, video) {
     let newSession = {
@@ -39,6 +83,7 @@ function createSession(videoId, video) {
         loaded: false,
         loading: null,
         sent: new Set(), //ids of the comments already given to leanback
+        nameColors: new Map(), //by the name as it's shown in chat
         lastTime: null,
         stopped: false
     }
@@ -184,16 +229,72 @@ function messageRuns(current, comment) {
     return runs;
 }
 
+function hash(text) {
+    let value = 0;
+    for (let char of text) value = (value * 31 + char.codePointAt(0)) >>> 0;
+
+    return value;
+}
+
+function luminance(rgb) {
+    let [ r, g, b ] = rgb.map((channel) => {
+        channel /= 255;
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    })
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+    let first = luminance(a) + 0.05;
+    let second = luminance(b) + 0.05;
+
+    return first > second ? first / second : second / first;
+}
+
+//the user's twitch chat color, lightened until it's readable on a dark background (chatreplay.stream's "readable colors", which is on by default there)
+function nameColor(comment) {
+    let name = String(comment.displayName || comment.name || '')
+
+    let color = /^#[0-9a-f]{6}$/i.test(comment.color || '') ? comment.color : defaultNameColors[hash(name) % defaultNameColors.length]
+    let rgb = [ 1, 3, 5 ].map((index) => parseInt(color.slice(index, index + 2), 16))
+
+    if (contrast(rgb, nameBackground) < nameContrast) {
+        const mix = (amount) => rgb.map((channel) => Math.round(channel + (255 - channel) * amount))
+
+        let low = 0;
+        let high = 1;
+        for (let i = 0; i < 10; i++) {
+            let middle = (low + high) / 2;
+            if (contrast(mix(middle), nameBackground) >= nameContrast) high = middle;
+            else low = middle;
+        }
+
+        rgb = mix(high)
+    }
+
+    return `rgb(${rgb.join(', ')})`;
+}
+
+//leanback's chat has no name colors, so they're applied to the messages once they're on screen
+let coloring = false;
+function colorNames() {
+    coloring = false;
+    if (!session) return;
+
+    for (let element of document.querySelectorAll(nameSelector)) {
+        let color = session.nameColors.get(element.textContent)
+        if (color && element.style.color !== color) element.style.setProperty('color', color, 'important')
+    }
+}
+
 function avatar(comment) {
     //twitch chat has no avatars, but leanback's chat always shows one, so it gets the user's chat color and initial
     let name = String(comment.displayName || comment.name || '?')
 
     let color = comment.color;
     if (!/^#[0-9a-f]{3,8}$/i.test(color || '')) {
-        let hash = 0;
-        for (let char of name) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
-
-        color = avatarColors[hash % avatarColors.length]
+        color = avatarColors[hash(name) % avatarColors.length]
     }
 
     let initial = ([ ...name ][0] || '?').toUpperCase().replace(/[<>&"']/g, '?')
@@ -231,13 +332,16 @@ function chatAction(current, comment) {
     let id = `vt-chatreplay-${comment.id}`
     let photo = avatar(comment)
     let badges = authorBadges(current, comment)
+    let name = String(comment.displayName || comment.name || '')
+
+    if (!current.nameColors.has(name)) current.nameColors.set(name, nameColor(comment))
 
     return {
         addChatItemAction: {
             item: {
                 liveChatTextMessageRenderer: {
                     message: { runs: messageRuns(current, comment) },
-                    authorName: { simpleText: String(comment.displayName || comment.name || '') },
+                    authorName: { simpleText: name },
                     authorPhoto: {
                         thumbnails: [
                             { url: photo, width: 32, height: 32 },
@@ -275,6 +379,7 @@ function nextComments(current, time) {
 
 async function poll(videoId) {
     if (session?.videoId !== videoId) session = createSession(videoId, null) //shouldn't happen, but chat without third party emotes is better than no chat
+    setActive(true)
 
     let current = session;
     let video = document.querySelector('video')
@@ -335,6 +440,11 @@ module.exports = async () => {
         let engagementActions = json.transportControls?.transportControlsRenderer?.engagementActions;
         if (!videoId || !results || !engagementActions) return;
 
+        if (session?.videoId !== videoId) {
+            session = null;
+            setActive(false)
+        }
+
         if (results.conversationBar) return; //has a chat of its own
 
         let res;
@@ -353,6 +463,7 @@ module.exports = async () => {
         if (res.status !== 200 || !res.data) return; //no chat replay for this video (or the server couldn't be reached)
 
         session = createSession(videoId, res.data)
+        setActive(true)
 
         results.conversationBar = {
             liveChatRenderer: {
@@ -401,4 +512,13 @@ module.exports = async () => {
 
         return poll(continuation.slice(continuationPrefix.length));
     })
+
+    css.inject('chatreplay', style)
+
+    new MutationObserver(() => {
+        if (!session || coloring) return;
+
+        coloring = true;
+        requestAnimationFrame(colorNames)
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true })
 }
