@@ -57,6 +57,7 @@ ytlr-live-chat-client-message {
     max-width: none !important;
     box-sizing: border-box !important;
     background: transparent !important;
+    opacity: 1 !important; /*leanback fades messages out after about a minute so they don't sit over the video, which there's no need for here*/
 }
 
 ytlr-live-chat-text-message-renderer > div {
