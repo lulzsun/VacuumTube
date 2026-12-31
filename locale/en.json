@@ -133,6 +133,10 @@
                 "sidebar": "Sidebar"
             }
         },
+        "live_chat_text_size": {
+            "title": "Live Chat Text Size",
+            "description": "Makes live chat (and chat replay) text smaller or larger. In the sidebar layout, the sidebar gets narrower or wider to match"
+        },
         "live_chat_compact": {
             "title": "Compact Live Chat",
             "description": "Hides profile pictures in live chat (and chat replays), and puts the name and message on the same line"

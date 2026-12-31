@@ -107,7 +107,8 @@ module.exports = (locale) => [
                 id: 'live_chat',
                 rows: [
                     { type: 'choice', key: 'live_chat_layout', options: [ 'overlay', 'sidebar' ], format: (value) => locale.live_chat_layout.options[value] || value },
-                    { type: 'toggle', key: 'live_chat_compact' }
+                    { type: 'toggle', key: 'live_chat_compact' },
+                    { type: 'choice', key: 'live_chat_text_size', options: [ 70, 85, 100, 115, 130, 150, 175 ], format: formatUnit('percent', 'short') }
                 ]
             },
             {

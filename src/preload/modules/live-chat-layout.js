@@ -1,17 +1,29 @@
 //layout options for live chat (and chat replays, see chatreplay.js), both of which are leanback's own chat restyled
 //sidebar: shows chat next to the video instead of over it, with the video shrunk to make room for it
 //compact: no profile pictures, with the name and message on the same line
+//text size: scales messages, and the sidebar's width along with them so lines hold about as much text at any size
 
 const { ipcRenderer } = require('electron')
 const css = require('../util/css')
 const configManager = require('../config')
 const config = configManager.get()
 
-const sidebarWidth = 27; //% of the screen, the video gets the rest
+const baseSidebarWidth = 27; //% of the screen at the normal text size, the video gets the rest
+const minSidebarWidth = 18;
+const maxSidebarWidth = 45;
+
+function textScale() {
+    const size = Number(config.live_chat_text_size)
+    return size > 0 ? size / 100 : 1;
+}
+
+function sidebarWidth() {
+    return Math.min(maxSidebarWidth, Math.max(minSidebarWidth, Math.round(baseSidebarWidth * textScale() * 10) / 10));
+}
 
 //leanback's class names are generated, so everything is selected by element name and structure instead
 //the chat element only exists while chat is turned on, which is what makes the video go back to full size when it's turned off
-const sidebarStyle = `
+const sidebarStyle = (sidebarWidth) => `
 ytlr-app:has(ytlr-live-chat) #ytlr-player__player-container {
     transform: translateY(${sidebarWidth / 2}vh) scale(${(100 - sidebarWidth) / 100}) !important;
     transform-origin: 0 0 !important;
@@ -80,6 +92,26 @@ ytlr-live-chat-text-message-renderer > div > div:first-child::after {
 }
 `
 
+//zoom rather than font sizes, so emotes, badges and spacing scale with the text, and leanback still measures the right heights
+//in the sidebar, the messages are zoomed and the sidebar's width follows
+const sidebarTextSizeStyle = (scale) => `
+ytlr-live-chat-text-message-renderer > *,
+ytlr-live-chat-client-message > * {
+    zoom: ${scale} !important;
+}
+`
+
+//over the video, the whole chat column is zoomed instead, since the bubbles have a fixed width that has to grow with the text
+const overlayTextSizeStyle = (scale) => `
+ytlr-live-chat {
+    zoom: ${scale} !important;
+    left: auto !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+}
+`
+
 //both together: without the bubbles around messages, there's nothing that needs the space leanback leaves between them
 //leanback positions each message itself based on its height, so the gap can only be closed by making messages measure shorter than they are
 //(the selectors are more specific than the ones above, so these win no matter which order the styles were injected in)
@@ -95,16 +127,26 @@ ytlr-app ytlr-live-chat-text-message-renderer > div {
 }
 `
 
+const applied = {} //id -> the style currently injected for it
+
 function update() {
+    const sidebar = config.live_chat_layout === 'sidebar'
+    const scale = textScale()
+
     for (let [ id, enabled, style ] of [
-        [ 'live-chat-layout', config.live_chat_layout === 'sidebar', sidebarStyle ],
+        [ 'live-chat-layout', sidebar, sidebarStyle(sidebarWidth()) ],
         [ 'live-chat-compact', config.live_chat_compact, compactStyle ],
-        [ 'live-chat-compact-sidebar', config.live_chat_compact && config.live_chat_layout === 'sidebar', compactSidebarStyle ]
+        [ 'live-chat-compact-sidebar', config.live_chat_compact && sidebar, compactSidebarStyle ],
+        [ 'live-chat-text-size', scale !== 1, sidebar ? sidebarTextSizeStyle(scale) : overlayTextSizeStyle(scale) ]
     ]) {
         if (enabled) {
-            css.inject(id, style)
+            if (applied[id] === style) continue;
+
+            css.inject(id, style) //replaces what's there, for the styles that change with the text size
+            applied[id] = style;
         } else {
             css.delete(id)
+            delete applied[id]
         }
     }
 }

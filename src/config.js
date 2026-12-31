@@ -31,6 +31,7 @@ const defaults = { //mess
     chatreplay: false, //adds twitch chat replays to stream vods uploaded to youtube via https://chatreplay.stream/ (needs an account there)
     live_chat_layout: 'overlay', //where live chat (and chat replays) are shown, either 'overlay' (over the video, youtube's default) or 'sidebar' (next to a shrunken video)
     live_chat_compact: false, //hides profile pictures in live chat (and chat replays) and puts the name and message on the same line
+    live_chat_text_size: 100, //% of the normal size of live chat text, the sidebar's width scales with it
     remove_super_resolution: false, //block "super resolution" (ai upscaled qualities)
     hide_shorts: false, //hide youtube shorts from homepage
     disabled_tabs: [], //disabled guide tabs
