@@ -120,6 +120,29 @@ async function getEmotes(twitchChannelId) {
 }
 
 //opens the chatreplay.stream login page in a window, resolves with whether or not the user ended up logged in once it closes
+//gamescope (steam's game mode) draws no title bar, so the login window has nothing to close it with
+const isGamescope = process.env.XDG_CURRENT_DESKTOP === 'gamescope' || process.env.SteamGamepadUI === '1'
+
+//runs in the login window's pages: a close button, and B on a controller
+const closeControls = `(() => {
+    if (window.__vtCloseControls) return;
+    window.__vtCloseControls = true;
+
+    const button = document.createElement('button')
+    button.textContent = '\\u2715'
+    button.setAttribute('aria-label', 'Close')
+    button.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;width:44px;height:44px;border-radius:22px;border:1px solid #555;background:#26262c;color:#fff;font-size:20px;line-height:1;cursor:pointer;'
+    button.addEventListener('click', () => window.close())
+    document.documentElement.appendChild(button)
+
+    let held = true; //ignore a press carried over from the main window
+    setInterval(() => {
+        const pressed = [...navigator.getGamepads()].some((pad) => pad && pad.buttons[1] && pad.buttons[1].pressed)
+        if (pressed && !held) window.close()
+        held = pressed;
+    }, 100)
+})()`
+
 function login(parent) {
     if (loginPromise) {
         loginWindow?.focus()
@@ -162,6 +185,16 @@ function login(parent) {
             } catch {} finally {
                 checking = false;
             }
+        }
+
+        loginWindow.webContents.on('before-input-event', (event, input) => {
+            if (input.type === 'keyDown' && input.key === 'Escape') loginWindow?.close()
+        })
+
+        if (isGamescope) {
+            loginWindow.webContents.on('dom-ready', () => {
+                loginWindow?.webContents.executeJavaScript(closeControls).catch(() => {})
+            })
         }
 
         loginWindow.webContents.on('did-navigate', (event, url) => check(url))
