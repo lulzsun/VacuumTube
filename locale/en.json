@@ -106,6 +106,36 @@
             "title": "Return Dislikes",
             "description": "Uses community data from the Return YouTube Dislike API (returnyoutubedislike.com) to show rough dislike counts. Slows down video loading, as it has to fetch info from the server"
         },
+        "chatreplay": {
+            "title": "ChatReplay",
+            "description": "Shows the Twitch chat replay on stream VODs uploaded to YouTube, using chatreplay.stream. Adds a chat button to the player on supported videos. Requires a chatreplay.stream account, and slows down video loading, as it has to fetch info from the server",
+            "account_link": "ChatReplay account",
+            "account_description": "chatreplay.stream requires you to be signed in to load chat replays.",
+            "status_label": "Status",
+            "status_loading": "Checking...",
+            "signed_in": "Signed in",
+            "signed_out": "Not signed in",
+            "sign_in": "Sign in to chatreplay.stream",
+            "sign_in_description": "Opens the chatreplay.stream login page in a new window",
+            "sign_out": "Sign out",
+            "login_required": "Sign in to chatreplay.stream in the VacuumTube settings to see chat replays",
+            "button": "Chat replay",
+            "connected": "Chat replay connected.",
+            "reconnecting": "Chat replay disconnected. Trying to reconnect.",
+            "unavailable": "Unable to load the chat replay. Please try again later."
+        },
+        "live_chat_layout": {
+            "title": "Live Chat Layout",
+            "description": "Where live chat (and chat replays) are shown. Overlay puts chat on top of the video, sidebar shrinks the video and puts chat next to it",
+            "options": {
+                "overlay": "Overlay",
+                "sidebar": "Sidebar"
+            }
+        },
+        "live_chat_compact": {
+            "title": "Compact Live Chat",
+            "description": "Hides profile pictures in live chat (and chat replays), and puts the name and message on the same line"
+        },
         "remove_super_resolution": {
             "title": "Remove Super Resolution",
             "description": "Remove \"Super resolution\" (AI upscaled) qualities from low quality videos"

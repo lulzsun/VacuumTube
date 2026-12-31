@@ -28,6 +28,9 @@ const defaults = { //mess
     sponsorblock_skip_filler: false,
     dearrow: false, //replaces titles and thumbnails with more accurate and less sensationalized versions from a crowdsourced database (https://dearrow.ajay.app/)
     dislikes: false, //readds youtube dislikes via https://www.returnyoutubedislike.com/
+    chatreplay: false, //adds twitch chat replays to stream vods uploaded to youtube via https://chatreplay.stream/ (needs an account there)
+    live_chat_layout: 'overlay', //where live chat (and chat replays) are shown, either 'overlay' (over the video, youtube's default) or 'sidebar' (next to a shrunken video)
+    live_chat_compact: false, //hides profile pictures in live chat (and chat replays) and puts the name and message on the same line
     remove_super_resolution: false, //block "super resolution" (ai upscaled qualities)
     hide_shorts: false, //hide youtube shorts from homepage
     disabled_tabs: [], //disabled guide tabs

@@ -4,9 +4,13 @@ const functions = require('./functions')
 
 const responseModifiers = []
 const requestModifiers = []
+const requestInterceptors = []
 const OriginalXMLHttpRequest = window.XMLHttpRequest;
 const nativeResponseText = Object.getOwnPropertyDescriptor(OriginalXMLHttpRequest.prototype, 'responseText').get;
 const nativeResponse = Object.getOwnPropertyDescriptor(OriginalXMLHttpRequest.prototype, 'response').get;
+const nativeReadyState = Object.getOwnPropertyDescriptor(OriginalXMLHttpRequest.prototype, 'readyState').get;
+const nativeStatus = Object.getOwnPropertyDescriptor(OriginalXMLHttpRequest.prototype, 'status').get;
+const nativeStatusText = Object.getOwnPropertyDescriptor(OriginalXMLHttpRequest.prototype, 'statusText').get;
 
 const responseEvents = [ 'readystatechange', 'load', 'loadend' ]
 
@@ -18,11 +22,15 @@ function XMLHttpRequest() {
     const originalSend = xhr.send;
     const originalAddEventListener = xhr.addEventListener;
     const originalRemoveEventListener = xhr.removeEventListener;
+    const originalAbort = xhr.abort;
+    const originalGetResponseHeader = xhr.getResponseHeader;
+    const originalGetAllResponseHeaders = xhr.getAllResponseHeaders;
 
     //per request, reset when the object is reused with open()
     let url = null;
     let modification = null; //promise of the response being modified
     let modifiedText = null;
+    let intercepted = null; //set once an interceptor has answered the request, which then never touches the network
     let request = 0; //increases with every open() so a modification still running from the previous request can't affect the next one
 
     function modifyResponse() {
@@ -114,7 +122,55 @@ function XMLHttpRequest() {
         Object.defineProperty(xhr, property, {
             configurable: true,
             get() {
+                if (intercepted && property === 'response' && xhr.responseType === 'json') return JSON.parse(modifiedText);
                 return modifiedText ?? nativeGetter.call(xhr);
+            }
+        })
+    }
+
+    //an intercepted request has to look like it completed normally
+    for (let [ property, nativeGetter, value ] of [ [ 'readyState', nativeReadyState, () => 4 ], [ 'status', nativeStatus, () => intercepted.status ], [ 'statusText', nativeStatusText, () => '' ] ]) {
+        Object.defineProperty(xhr, property, {
+            configurable: true,
+            get() {
+                return intercepted ? value() : nativeGetter.call(xhr);
+            }
+        })
+    }
+
+    xhr.getResponseHeader = function (name) {
+        if (intercepted) return String(name).toLowerCase() === 'content-type' ? 'application/json; charset=UTF-8' : null;
+        return originalGetResponseHeader.apply(this, arguments);
+    }
+
+    xhr.getAllResponseHeaders = function () {
+        if (intercepted) return 'content-type: application/json; charset=UTF-8\r\n';
+        return originalGetAllResponseHeaders.apply(this, arguments);
+    }
+
+    xhr.abort = function () {
+        request++ //anything still being intercepted is dropped
+        return originalAbort.apply(this, arguments);
+    }
+
+    function intercept(response) {
+        let current = request;
+
+        Promise.resolve(response)
+        .then((text) => ({ status: 200, text: String(text) }))
+        .catch((err) => {
+            console.error('an xhr request interceptor failed', err)
+            return { status: 500, text: '' };
+        })
+        .then(({ status, text }) => {
+            if (current !== request) return; //aborted or reopened while waiting
+
+            intercepted = { status }
+            modifiedText = text;
+            modification = Promise.resolve() //response modifiers don't apply, the interceptor already decided the response
+
+            for (let type of responseEvents) {
+                xhr.dispatchEvent(new ProgressEvent(type))
             }
         })
     }
@@ -123,6 +179,7 @@ function XMLHttpRequest() {
         url = String(requestUrl)
         modification = null;
         modifiedText = null;
+        intercepted = null;
         request++;
 
         return originalOpen.apply(this, arguments);
@@ -134,6 +191,15 @@ function XMLHttpRequest() {
                 body = modifier(url, body)
             } catch (err) {
                 console.error('an xhr request modifier failed', err)
+            }
+        }
+
+        for (let interceptor of requestInterceptors) {
+            try {
+                let response = interceptor(url, body)
+                if (response !== undefined) return intercept(response);
+            } catch (err) {
+                console.error('an xhr request interceptor failed', err)
             }
         }
 
@@ -163,6 +229,12 @@ function addRequestModifier(func) {
     requestModifiers.push(func)
 }
 
+//request interceptors are synchronous too, and answer a request themselves instead of letting it be sent
+//returning anything but undefined takes over the request, with the returned text (or promise of it) becoming the response
+function addRequestInterceptor(func) {
+    requestInterceptors.push(func)
+}
+
 function block() {
     blocked = true;
 }
@@ -174,6 +246,7 @@ function unblock() {
 module.exports = {
     addResponseModifier,
     addRequestModifier,
+    addRequestInterceptor,
     block,
     unblock
 }

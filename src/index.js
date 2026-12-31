@@ -39,6 +39,7 @@ const configManager = require('./config.js')
 const permissions = require('./permissions.js')
 const updater = require('./updater.js')
 const userstyles = require('./userstyles.js')
+const chatreplay = require('./chatreplay.js')
 const ua = require('./ua.js')
 
 //code
@@ -214,12 +215,12 @@ async function main() {
                     header = header.replace(connectPattern, updated)
                 }
 
-                //dearrow
+                //dearrow, and emotes and badges for chatreplay
                 let imgPattern = /img-src\s([^;]*)/
                 let imgMatch = header.match(imgPattern)
                 if (imgMatch) {
                     let existing = imgMatch[1]
-                    let additions = 'dearrow-thumb.ajay.app data:'
+                    let additions = 'dearrow-thumb.ajay.app static-cdn.jtvnw.net cdn.betterttv.net cdn.7tv.app data:'
                     let updated = `img-src ${existing} ${additions}`
                     header = header.replace(imgPattern, updated)
                 }
@@ -302,6 +303,7 @@ async function main() {
     })
 
     userstyles.setup({ userData, getWindow: () => win })
+    chatreplay.setup({ getWindow: () => win })
 
     await createWindow()
 
