@@ -138,7 +138,7 @@
         },
         "publish": {
             "provider": "github",
-            "owner": "shy1132",
+            "owner": "lulzsun",
             "repo": "VacuumTube"
         }
     },
