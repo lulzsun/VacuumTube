@@ -1,10 +1,11 @@
 //layout options for live chat (and chat replays, see chatreplay.js), both of which are leanback's own chat restyled
 //sidebar: shows chat next to the video instead of over it, with the video shrunk to make room for it
-//compact: no profile pictures, with the name and message on the same line
+//compact: no profile pictures, with the name and message on the same line, and no @ in front of names
 //text size: scales messages, and the sidebar's width along with them so lines hold about as much text at any size
 
 const { ipcRenderer } = require('electron')
 const css = require('../util/css')
+const xhrModifiers = require('../util/xhrModifiers')
 const configManager = require('../config')
 const config = configManager.get()
 
@@ -152,8 +153,32 @@ function update() {
     }
 }
 
+//youtube's names are handles ("@name"), the @ is just noise when names and messages share a line
+function removeHandleSigns(value) {
+    if (!value || typeof value !== 'object') return;
+
+    let name = value.authorName;
+    if (name) {
+        if (typeof name.simpleText === 'string') name.simpleText = name.simpleText.replace(/^@/, '')
+        if (typeof name.runs?.[0]?.text === 'string') name.runs[0].text = name.runs[0].text.replace(/^@/, '')
+    }
+
+    for (let child of Object.values(value)) removeHandleSigns(child)
+}
+
 module.exports = () => {
     update()
+
+    xhrModifiers.addResponseModifier((url, text) => {
+        if (!config.live_chat_compact) return;
+        if (!url.startsWith('/youtubei/v1/live_chat/get_live_chat')) return;
+        if (!text.includes('"authorName"')) return;
+
+        let json = JSON.parse(text)
+        removeHandleSigns(json)
+
+        return JSON.stringify(json);
+    })
 
     ipcRenderer.on('config-update', update) //applies as soon as the setting is changed
 }
