@@ -70,9 +70,7 @@ module.exports = (locale) => [
                     { type: 'toggle', key: 'block_continue_watching' },
                     { type: 'toggle', key: 'dearrow' },
                     { type: 'toggle', key: 'dislikes' },
-                    { type: 'toggle', key: 'chatreplay', page: 'chatreplay' },
-                    { type: 'choice', key: 'live_chat_layout', options: [ 'overlay', 'sidebar' ], format: (value) => locale.live_chat_layout.options[value] || value },
-                    { type: 'toggle', key: 'live_chat_compact' }
+                    { type: 'toggle', key: 'chatreplay', page: 'chatreplay' }
                 ]
             },
             {
@@ -103,6 +101,13 @@ module.exports = (locale) => [
                         title: locale.guide_tabs.title,
                         summary: (config) => ratio(locale, GUIDE_TABS.filter((tab) => !(config.disabled_tabs || []).includes(tab)).length, GUIDE_TABS.length)
                     }
+                ]
+            },
+            {
+                id: 'live_chat',
+                rows: [
+                    { type: 'choice', key: 'live_chat_layout', options: [ 'overlay', 'sidebar' ], format: (value) => locale.live_chat_layout.options[value] || value },
+                    { type: 'toggle', key: 'live_chat_compact' }
                 ]
             },
             {
