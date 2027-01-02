@@ -2,7 +2,6 @@
 touch gestures for the things leanback has no touch handling for
 
 on the video: tap to show or hide the controls, double tap the sides to skip and the middle to pause, swipe up for more videos
-on the progress bar: drag to seek
 on shorts: swipe up and down to change video
 anywhere: swipe in from the left edge to go back
 */
@@ -16,7 +15,6 @@ const gestures = require('../util/playerGestures')
 
 const DOUBLE_TAP = 300; //ms
 const SKIP_CHAIN = 700; //ms, further taps keep skipping for this long
-const SKIP_SECONDS = 10;
 const TAP_SLOP = 12; //px
 const SWIPE_MINIMUM = 50; //px
 const EDGE = 20; //px
@@ -25,6 +23,12 @@ const PAUSED = 2; //player state
 
 module.exports = async () => {
     css.inject('touch-gestures', `
+        /*leanback can already scrub with previews, but only if the browser doesn't take the drag for a scroll*/
+        ytlr-progress-bar,
+        ytlr-progress-bar * {
+            touch-action: none !important;
+        }
+
         #vt-touch-feedback {
             position: fixed;
             top: 42%;
@@ -55,11 +59,9 @@ module.exports = async () => {
 
     let feedbackTimeout;
 
-    function showFeedback(text, x = window.innerWidth / 2, top = '42%') {
-        const margin = 60;
+    function showFeedback(text, x) {
         feedback.textContent = text;
-        feedback.style.left = `${Math.max(margin, Math.min(window.innerWidth - margin, x))}px`
-        feedback.style.top = top;
+        feedback.style.left = `${x}px`
         feedback.classList.add('vt-visible')
         clearTimeout(feedbackTimeout)
         feedbackTimeout = setTimeout(() => feedback.classList.remove('vt-visible'), SKIP_CHAIN)
@@ -126,29 +128,15 @@ module.exports = async () => {
 
         if (!canSeek(player)) return;
 
-        const step = zone === 'left' ? -SKIP_SECONDS : SKIP_SECONDS;
-        skipped += step;
-        seek(player, player.getCurrentTime() + step)
-        showFeedback(`${skipped > 0 ? '+' : '−'}${Math.abs(skipped)}s`, window.innerWidth * (zone === 'left' ? 1 / 6 : 5 / 6))
+        const backwards = zone === 'left'
+        const total = gestures.nextSkip(skipped)
+        const step = total - skipped;
+        skipped = total;
+        seek(player, player.getCurrentTime() + (backwards ? -step : step))
+        showFeedback(`${backwards ? '−' : '+'}${total}s`, window.innerWidth * (zone === 'left' ? 1 / 6 : 5 / 6))
     }
 
-    //each gesture can have move(x, y), end(direction, x, y) and tap(x, y)
-
-    function barGesture(target) {
-        const bar = target.closest('ytlr-watch-default ytlr-progress-bar')
-        const player = getPlayer()
-        if (!bar || !controlsVisible() || !canSeek(player) || player.getVideoData?.().isLive) return null; //live streams keep leanback's own handling
-
-        const rect = (bar.querySelector('yt-lottie-player') || bar).getBoundingClientRect()
-        const timeAt = (x) => gestures.barTime(x, rect.left, rect.width, player.getDuration())
-
-        return {
-            swallow: true,
-            move: (x) => showFeedback(gestures.formatTime(timeAt(x)), x, `${rect.top - 30}px`),
-            end: (direction, x) => seek(player, timeAt(x)),
-            tap: (x) => seek(player, timeAt(x))
-        };
-    }
+    //each gesture can have tap(x) and end(direction)
 
     function videoGesture(target) {
         if (!target.closest('ytlr-watch-default') || target.closest('yt-virtual-list')) return null;
@@ -196,7 +184,7 @@ module.exports = async () => {
         if (!inputMode.isTouch() || shortcuts.isSettingsOpen() || !(e.target instanceof Element)) return;
         if (e.target.closest('#vt-touch-controls')) return;
 
-        const gesture = edgeGesture(e.clientX) || barGesture(e.target) || videoGesture(e.target) || shortsGesture(e.target)
+        const gesture = edgeGesture(e.clientX) || videoGesture(e.target) || shortsGesture(e.target)
         if (gesture) current = { ...gesture, target: e.target, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, moved: false }
     }, true)
 
@@ -241,7 +229,6 @@ module.exports = async () => {
         }
 
         if (current.swallow) e.stopPropagation()
-        if (current.moved) current.move?.(clientX, clientY)
     }, { capture: true, passive: true })
 
     window.addEventListener('touchend', (e) => {
@@ -254,9 +241,9 @@ module.exports = async () => {
         }
 
         if (moved) {
-            end?.(gestures.swipeDirection(x - startX, y - startY, SWIPE_MINIMUM), x, y)
+            end?.(gestures.swipeDirection(x - startX, y - startY, SWIPE_MINIMUM))
         } else {
-            tap?.(x, y)
+            tap?.(x)
         }
 
         const ended = current;

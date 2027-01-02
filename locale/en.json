@@ -262,6 +262,10 @@
             "failed_to_load": "Failed to load userstyles",
             "manage_link": "Manage userstyles"
         },
+        "touch_back_button": {
+            "title": "On-Screen Back Button",
+            "description": "Shows a back button while using a touchscreen. Can be turned off if your device has its own, and swiping in from the left edge also goes back"
+        },
         "touch_dpad": {
             "title": "On-Screen D-Pad",
             "description": "Shows on-screen arrow, back and select buttons while using a touchscreen. Swiping and tapping work with or without them"

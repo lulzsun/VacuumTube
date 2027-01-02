@@ -68,10 +68,8 @@ test('swipes go in their dominant direction and have a minimum length', () => {
     assert.equal(gestures.swipeDirection(20, 30, 50), null)
 })
 
-test('the progress bar maps to the video and stops at its ends', () => {
-    assert.equal(gestures.barTime(600, 100, 1000, 200), 100)
-    assert.equal(gestures.barTime(50, 100, 1000, 200), 0)
-    assert.equal(gestures.barTime(2000, 100, 1000, 200), 200)
-    assert.equal(gestures.formatTime(65), '1:05')
-    assert.equal(gestures.formatTime(3725), '1:02:05')
+test('repeated taps skip 5, 10, 20, then 30 seconds', () => {
+    const totals = []
+    for (let total = 0; totals.length < 4; totals.push(total)) total = gestures.nextSkip(total)
+    assert.deepEqual(totals, [ 5, 10, 20, 30 ])
 })

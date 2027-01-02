@@ -126,6 +126,7 @@ module.exports = (locale) => [
                 id: 'input',
                 rows: [
                     { type: 'toggle', key: 'controller_support' },
+                    { type: 'toggle', key: 'touch_back_button' },
                     { type: 'toggle', key: 'touch_dpad' }
                 ]
             },

@@ -121,7 +121,7 @@ window.addEventListener('pointerdown', (e) => {
     if (!steam || e.button !== 0) return setTouch(false);
 
     setTouch(detector.press(e.clientX, e.clientY, e.timeStamp))
-    if (!touch) return;
+    if (!touch || e.target.closest?.('ytlr-progress-bar:not(.zylon-hidden)')) return; //leanback handles dragging the progress bar itself
 
     drag = {
         press: e, started: false, target: e.target, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
@@ -140,15 +140,18 @@ window.addEventListener('pointermove', (e) => {
     if (drag) {
         e.stopImmediatePropagation()
         dragMove(e)
+    } else if (touch && e.buttons) {
+        return; //a finger on the progress bar
     } else if (!steam || detector.move(e.clientX, e.clientY, e.timeStamp)) {
         if (touch) setTouch(false)
     }
 }, true)
 
 window.addEventListener('pointerup', (e) => {
-    if (!e.isTrusted || !drag) return;
+    if (!e.isTrusted || e.pointerType === 'touch') return;
 
     detector.release(e.clientX, e.clientY)
+    if (!drag) return;
 
     if (drag.moved) {
         suppressClick = true;

@@ -108,6 +108,8 @@ VacuumTube has some settings that you can change, which are located in the YouTu
   - Contains extra experimental features that add extra functionality: **Music Mode**, **Show Remaining Time**, **Ultrawide Support**
 - Custom CSS (Userstyles)
   - Enables injection of custom CSS styles. See the section below for more information
+- On-Screen Back Button
+  - Shows a back button while using a touchscreen. Can be turned off if your device has its own
 - On-Screen D-Pad
   - Shows on-screen arrow, back and select buttons while using a touchscreen. Off by default, since swiping and tapping work without them
 - Controller Support
@@ -123,9 +125,9 @@ Lists scroll by swiping, and tapping or holding an item opens it or its menu. Th
 
 - Video
   - Tap to show or hide the controls
-  - Double tap the left or right side to skip 10 seconds, and keep tapping to skip further
+  - Double tap the left or right side to skip 5 seconds, and keep tapping to skip 10, 20, 30 and so on
   - Double tap the middle to pause or play
-  - Drag the progress bar to seek
+  - Drag the progress bar to seek with previews
   - Swipe up for more videos, and down to close them
 - Shorts
   - Swipe up and down to change video

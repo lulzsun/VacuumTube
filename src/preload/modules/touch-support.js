@@ -31,12 +31,17 @@ module.exports = async () => {
             overflow: hidden !important;
         }
 
+        /*leanback fades out the cards before the selected one, but swiping back to them doesn't select them*/
+        html.vt-touch-input yt-virtual-list [class*='-item-'] {
+            opacity: 1 !important;
+        }
+
         html.vt-touch-input * {
             -webkit-tap-highlight-color: transparent;
         }
 
         #vt-touch-controls {
-            --vt-button: clamp(44px, 11vh, 72px);
+            --vt-button: max(52px, 12vh);
             position: fixed;
             inset: auto 2vh 2vh 2vh;
             z-index: 999;
@@ -82,7 +87,7 @@ module.exports = async () => {
             margin-left: auto;
         }
 
-        .vt-visible .vt-touch-button[data-button='back'],
+        .vt-visible.vt-back-button .vt-touch-button[data-button='back'],
         .vt-visible.vt-dpad .vt-touch-button {
             display: flex;
             pointer-events: auto;
@@ -148,6 +153,7 @@ module.exports = async () => {
     const hide = () => controls.classList.remove('vt-visible')
 
     const show = () => {
+        controls.classList.toggle('vt-back-button', !!config.touch_back_button)
         controls.classList.toggle('vt-dpad', !!config.touch_dpad)
         controls.classList.add('vt-visible')
         clearTimeout(hideTimeout)

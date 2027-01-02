@@ -57,6 +57,7 @@ const defaults = { //mess
     default_guest_mode: false, //automatically enter guest mode on launch
     userstyles: false, //whether or not to enable custom CSS injection
     disabled_userstyles: [], //array of filenames that are disabled
+    touch_back_button: true, //whether or not to show an onscreen back button when touch is detected
     touch_dpad: false, //whether or not to show an onscreen d-pad when touch is detected (swiping and tapping always work)
     controller_support: true, //whether or not to enable game controller support
     device_discoverability: true, //whether or not to enable DIAL support
