@@ -36,6 +36,15 @@ module.exports = async () => {
             opacity: 1 !important;
         }
 
+        /*
+        rows can be swiped underneath the sidebar, which leanback never does
+        it has no background of its own, and shares its z-index with parts of the cards, so make sure it always covers them
+        */
+        html.vt-touch-input ytlr-guide-response {
+            z-index: 2 !important;
+            background: linear-gradient(to right, #0f0f0f 85%, transparent) !important;
+        }
+
         html.vt-touch-input * {
             -webkit-tap-highlight-color: transparent;
         }
