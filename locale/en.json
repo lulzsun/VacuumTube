@@ -250,6 +250,10 @@
                 "ultrawide": {
                     "title": "Ultrawide Support",
                     "description": "Expands the interface to fill ultrawide displays when in fullscreen. May look buggy and weird in some ways."
+                },
+                "full_height": {
+                    "title": "Full Height Support",
+                    "description": "Expands browsing and search to fill displays taller than 16:9, such as 4:3 and 3:2 tablets. Videos keep their normal size."
                 }
             }
         },

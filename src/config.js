@@ -50,6 +50,7 @@ const defaults = { //mess
     music_mode_feature: false, //whether or not the music mode *feature* is enabled
     music_mode: false, //whether or not music mode *itself* is enabled
     ultrawide_feature: false, //whether or not to expand the interface via css to fill ultrawide displays
+    full_height_feature: false, //whether or not to expand the interface via css to fill displays taller than 16:9
     remaining_time_feature: false, //whether or not to show videos remaining playback time
     no_window_decorations: false, //whether or not to disable window decorations
     keep_on_top: false, //whether or not to keep window on top

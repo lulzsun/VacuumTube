@@ -24,6 +24,13 @@ module.exports = {
             title: locale.features.settings.ultrawide.title,
             description: locale.features.settings.ultrawide.description,
             dependsOn: 'features_enabled'
+        },
+        {
+            type: 'toggle',
+            key: 'full_height_feature',
+            title: locale.features.settings.full_height.title,
+            description: locale.features.settings.full_height.description,
+            dependsOn: 'features_enabled'
         }
     ]
 }
