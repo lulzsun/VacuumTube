@@ -108,14 +108,31 @@ VacuumTube has some settings that you can change, which are located in the YouTu
   - Contains extra experimental features that add extra functionality: **Music Mode**, **Show Remaining Time**, **Ultrawide Support**
 - Custom CSS (Userstyles)
   - Enables injection of custom CSS styles. See the section below for more information
-- Touch Overlay
-  - Enables on-screen touch controls for easier navigation when touch input is detected
+- On-Screen D-Pad
+  - Shows on-screen arrow, back and select buttons while using a touchscreen. Off by default, since swiping and tapping work without them
 - Controller Support
   - Enables support for game controllers, including navigation and video playback controls. Requires an external controller, such as an Xbox controller. Can be turned off to avoid conflicting with apps like JoyToKey
 - Device Discoverability
   - Allows VacuumTube to be discovered by the YouTube mobile app on devices within the same local network (DIAL)
 - Automatic Updates
   - Download new versions in the background and install them when VacuumTube closes. When off, you can still check for updates from the About page
+
+## Touch Gestures
+
+Lists scroll by swiping, and tapping or holding an item opens it or its menu. There are also gestures for:
+
+- Video
+  - Tap to show or hide the controls
+  - Double tap the left or right side to skip 10 seconds, and keep tapping to skip further
+  - Double tap the middle to pause or play
+  - Drag the progress bar to seek
+  - Swipe up for more videos, and down to close them
+- Shorts
+  - Swipe up and down to change video
+- Anywhere
+  - Swipe in from the left edge, or use the on-screen back button, to go back
+
+The cursor is hidden while you use the touchscreen, and comes back when you use a mouse or trackpad.
 
 ## Extra Input Mappings
 

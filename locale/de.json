@@ -210,7 +210,7 @@
             "failed_to_load": "Benutzerstile konnten nicht geladen werden",
             "manage_link": "Benutzerstile verwalten"
         },
-        "touch_overlay": {
+        "touch_dpad": {
             "title": "Touch-Overlay",
             "description": "Aktiviert Bildschirm-Touchsteuerung für einfachere Navigation, wenn Touch-Eingabe erkannt wird"
         },

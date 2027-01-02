@@ -1,6 +1,7 @@
 //various mouse controls to improve desktop usability
 
 const shortcuts = require('../util/shortcuts')
+const inputMode = require('../util/inputMode')
 
 module.exports = () => {
     const BACK = 32769;
@@ -25,6 +26,11 @@ module.exports = () => {
     }
 
     const mouseUsed = () => {
+        if (inputMode.isTouch()) { //no cursor while using the touchscreen
+            if (visible) hideCursor()
+            return;
+        }
+
         lastUse = Date.now()
         showCursor()
     }

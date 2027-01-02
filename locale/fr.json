@@ -228,7 +228,7 @@
       "failed_to_load": "Échec du chargement des styles personnalisés",
       "manage_link": "Gérer les styles personnalisés"
     },
-    "touch_overlay": {
+    "touch_dpad": {
       "title": "Commandes tactiles",
       "description": "Active les commandes tactiles à l'écran pour faciliter la navigation lorsqu'une entrée tactile est détectée."
     },

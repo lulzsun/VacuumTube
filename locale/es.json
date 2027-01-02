@@ -226,7 +226,7 @@
             "failed_to_load": "No se han podido cargar los estilos de usuario",
             "manage_link": "Gestionar estilos de usuario"
         },
-        "touch_overlay": {
+        "touch_dpad": {
             "title": "Controles táctiles",
             "description": "Activa controles táctiles en pantalla para navegar más fácilmente cuando se detecta entrada táctil"
         },

@@ -262,9 +262,9 @@
             "failed_to_load": "Failed to load userstyles",
             "manage_link": "Manage userstyles"
         },
-        "touch_overlay": {
-            "title": "Touch Overlay",
-            "description": "Enables on-screen touch controls for easier navigation when touch input is detected"
+        "touch_dpad": {
+            "title": "On-Screen D-Pad",
+            "description": "Shows on-screen arrow, back and select buttons while using a touchscreen. Swiping and tapping work with or without them"
         },
         "controller_support": {
             "title": "Controller Support",

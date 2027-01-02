@@ -1,11 +1,24 @@
-//onscreen touch controls + native scrollbars
+//native touch scrolling, a back button, and an optional onscreen d-pad
 
 const configOverrides = require('../util/configOverrides')
 const css = require('../util/css')
+const inputMode = require('../util/inputMode')
+const keys = require('../util/leanbackKeys')
+const functions = require('../util/functions')
 const configManager = require('../config')
 const config = configManager.get()
 
-module.exports = () => {
+const HIDE_DELAY = 3000;
+
+const ICONS = {
+    back: 'M15 5l-7 7 7 7',
+    left: 'M15 5l-7 7 7 7',
+    right: 'M9 5l7 7-7 7',
+    up: 'M5 15l7-7 7 7',
+    down: 'M5 9l7 7 7-7'
+}
+
+module.exports = async () => {
     configOverrides.environmentOverrides.push({
         flags: {
             enable_touch_support: true //native scrollbars
@@ -17,17 +30,64 @@ module.exports = () => {
         html:not(.vt-touch-input) .ogHbMc {
             overflow: hidden !important;
         }
-    `)
 
-    window.addEventListener('pointerdown', (e) => {
-        document.documentElement.classList.toggle('vt-touch-input', e.pointerType === 'touch')
-    }, true)
-
-    window.addEventListener('keydown', (e) => {
-        if (e.isTrusted) { //simulated keys can't scroll anything
-            document.documentElement.classList.remove('vt-touch-input')
+        html.vt-touch-input * {
+            -webkit-tap-highlight-color: transparent;
         }
-    }, true)
+
+        #vt-touch-controls {
+            --vt-button: clamp(44px, 11vh, 72px);
+            position: fixed;
+            inset: auto 2vh 2vh 2vh;
+            z-index: 999;
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5vh;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        #vt-touch-controls.vt-visible {
+            opacity: 1;
+        }
+
+        .vt-touch-button {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: var(--vt-button);
+            height: var(--vt-button);
+            border-radius: 50%;
+            background: rgba(32, 32, 32, 0.85);
+            color: #fff;
+            touch-action: none;
+        }
+
+        .vt-touch-button.vt-pressed {
+            background: rgba(90, 90, 90, 0.95);
+        }
+
+        .vt-touch-button svg {
+            width: 55%;
+            height: 55%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .vt-touch-button[data-button='back'] {
+            margin-left: auto;
+        }
+
+        .vt-visible .vt-touch-button[data-button='back'],
+        .vt-visible.vt-dpad .vt-touch-button {
+            display: flex;
+            pointer-events: auto;
+        }
+    `)
 
     //fix native scrollbars causing space to jump the page down and break everything
     window.addEventListener('keydown', (e) => {
@@ -36,149 +96,74 @@ module.exports = () => {
         }
     })
 
-    window.addEventListener('load', () => {
-        const touchKeyCodeMap = { //maps to gamepad keycodes
-            'back':   32769, //escape
-            'select': 32768, //enter
-            'up':     32785,
-            'down':   32786,
-            'left':   32787,
-            'right':  32788
+    await functions.waitForCondition(() => !!document.body)
+
+    const controls = functions.el('div', { id: 'vt-touch-controls' })
+
+    const addButton = (id, keyCode) => {
+        const button = functions.el('div', { className: 'vt-touch-button', dataButton: id })
+        if (ICONS[id]) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+            svg.setAttribute('viewBox', '0 0 24 24')
+            path.setAttribute('d', ICONS[id])
+            svg.appendChild(path)
+            button.appendChild(svg)
+        } else {
+            button.textContent = 'OK'
         }
 
-        function simulateKeyDown(keyCode) {
-            let event = new Event('keydown')
-            event.keyCode = keyCode;
-            document.dispatchEvent(event)
-        }
+        let held = false;
 
-        function simulateKeyUp(keyCode) {
-            let event = new Event('keyup')
-            event.keyCode = keyCode;
-            document.dispatchEvent(event)
-        }
+        button.addEventListener('touchstart', () => {
+            held = true;
+            button.classList.add('vt-pressed')
+            keys.down(keyCode)
+        }, { passive: true })
 
-        let zIndex = 999;
-        let controls = document.createElement('div')
+        for (const type of [ 'touchend', 'touchcancel' ]) {
+            button.addEventListener(type, () => {
+                if (!held) return;
 
-        let bottomLeft = document.createElement('div')
-        bottomLeft.style.position = 'absolute'
-        bottomLeft.style.bottom = '5vh'
-        bottomLeft.style.left = '5vh'
-        bottomLeft.style.zIndex = zIndex.toString()
-        controls.appendChild(bottomLeft)
-
-        let bottomRight = document.createElement('div')
-        bottomRight.style.position = 'absolute'
-        bottomRight.style.bottom = '5vh'
-        bottomRight.style.right = '5vh'
-        bottomRight.style.zIndex = zIndex.toString()
-        controls.appendChild(bottomRight)
-
-        function createCircularButton(text, keyCode, margin, ytIcon) {
-            let button = document.createElement('div')
-            button.style.display = 'inline-flex'
-            button.style.justifyContent = 'center'
-            button.style.alignItems = 'center'
-            button.style.width = '10vw'
-            button.style.height = '10vw'
-            button.style.backgroundColor = '#272727'
-            button.style.opacity = '0.9'
-            button.style.borderRadius = '50%'
-            button.style.color = 'white'
-            button.style.fontWeight = 'bold'
-            button.style.userSelect = 'none'
-            button.style.verticalAlign = 'middle'
-            button.style.zIndex = (zIndex + 1).toString()
-            button.textContent = text;
-
-            button.addEventListener('touchstart', () => simulateKeyDown(keyCode))
-            button.addEventListener('touchend', () => simulateKeyUp(keyCode))
-
-            if (margin) {
-                button.style.marginLeft = '1vw'
-            }
-
-            if (ytIcon) {
-                button.style.fontFamily = 'YouTube Icons Outlined'
-                button.style.fontSize = '5vw'
-            }
-
-            return button;
-        }
-
-        let left = createCircularButton('\ue5de', touchKeyCodeMap.left, true, true)
-        bottomLeft.appendChild(left)
-
-        let right = createCircularButton('\ue5df', touchKeyCodeMap.right, true, true)
-        bottomLeft.appendChild(right)
-
-        let up = createCircularButton('\ue5de', touchKeyCodeMap.up, true, true)
-        up.style.transform = 'rotate(90deg)' //up arrow, youtube icons dont have one
-        bottomLeft.appendChild(up)
-
-        let down = createCircularButton('\ue5de', touchKeyCodeMap.down, true, true)
-        down.style.transform = 'rotate(-90deg)' //down arrow, youtube icons dont have one
-        bottomLeft.appendChild(down)
-
-        let back = createCircularButton('◦', touchKeyCodeMap.back, true)
-        back.style.fontSize = '7vw'
-        bottomRight.appendChild(back)
-
-        let select = createCircularButton('·', touchKeyCodeMap.select, true)
-        select.style.fontSize = '12vw'
-        bottomRight.appendChild(select)
-
-        document.body.appendChild(controls)
-
-        let visible = true;
-        let lastTouch = 0;
-        let revealingTouch = false;
-
-        function hide() {
-            controls.style.display = 'none'
-            visible = false;
-        }
-
-        function show() {
-            controls.style.display = ''
-            visible = true;
-        }
-
-        hide()
-
-        setInterval(() => {
-            if (!visible) return;
-            if ((Date.now() - lastTouch) >= 3000 || !config.touch_overlay) {
-                hide()
-            }
-        }, 20)
-
-        window.addEventListener('pointerdown', (e) => {
-            if (e.pointerType !== 'touch' || !config.touch_overlay) return;
-
-            lastTouch = Date.now()
-
-            if (!visible) {
-                revealingTouch = true;
-                show()
-            }
-        }, true)
-
-        //leanback turns every pointer press into an enter press
-        for (let type of [ 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click' ]) {
-            window.addEventListener(type, (e) => {
-                if (revealingTouch || controls.contains(e.target)) e.stopPropagation()
-            }, true)
-        }
-
-        for (let type of [ 'touchend', 'touchcancel' ]) {
-            window.addEventListener(type, (e) => {
-                if (!revealingTouch || e.touches.length) return;
-
-                e.preventDefault()
-                revealingTouch = false;
+                held = false;
+                button.classList.remove('vt-pressed')
+                keys.up(keyCode)
             })
         }
-    })
+
+        controls.appendChild(button)
+    }
+
+    addButton('left', keys.LEFT)
+    addButton('right', keys.RIGHT)
+    addButton('up', keys.UP)
+    addButton('down', keys.DOWN)
+    addButton('back', keys.BACK)
+    addButton('select', keys.SELECT)
+
+    document.body.appendChild(controls)
+
+    let hideTimeout;
+
+    const hide = () => controls.classList.remove('vt-visible')
+
+    const show = () => {
+        controls.classList.toggle('vt-dpad', !!config.touch_dpad)
+        controls.classList.add('vt-visible')
+        clearTimeout(hideTimeout)
+        hideTimeout = setTimeout(hide, HIDE_DELAY)
+    }
+
+    window.addEventListener('touchstart', show, { capture: true, passive: true })
+
+    window.addEventListener('pointermove', () => {
+        if (!inputMode.isTouch()) hide()
+    }, true)
+
+    //leanback turns every pointer press into an enter press
+    for (const type of [ 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click' ]) {
+        window.addEventListener(type, (e) => {
+            if (controls.contains(e.target)) e.stopPropagation()
+        }, true)
+    }
 }

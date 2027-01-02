@@ -119,7 +119,7 @@ styles the frame and the generic row types from render.js only
     padding: 12px 28px;
     border-top: 1px solid var(--vt-line);
     border-bottom: 1px solid var(--vt-line);
-    overflow: hidden;
+    overflow: auto hidden; /*the tabs don't fit on narrow screens*/
 }
 
 .vt-tab {
@@ -498,4 +498,42 @@ styles the frame and the generic row types from render.js only
     border-radius: 2px;
     background: #666;
     transition: transform 0.15s ease-out;
+}
+
+/*phones and other small screens*/
+
+@media (max-width: 700px), (max-height: 500px) {
+    .vt-settings-container {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+    }
+
+    .vt-settings-header {
+        padding: 8px 16px;
+    }
+
+    .vt-settings-title {
+        font-size: 20px;
+    }
+
+    .vt-settings-hint {
+        visibility: hidden;
+    }
+
+    .vt-tabbar {
+        padding: 6px 12px;
+    }
+
+    .vt-tab {
+        flex-shrink: 0;
+    }
+
+    .vt-content-list {
+        padding: 14px 16px;
+    }
+
+    .vt-section-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    }
 }
